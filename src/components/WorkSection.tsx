@@ -1,5 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, ExternalLink, Layers, Monitor, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  Layers,
+  Monitor,
+  X,
+} from 'lucide-react';
 import type {
   InspectMode,
   PortfolioCopy,
@@ -8,6 +17,7 @@ import type {
 } from '../types/portfolio';
 import {
   filterProjects,
+  formatProjectCount,
   mergeProjectsWithCustom,
   sanitizeExternalUrl,
   stepProjectIndex,
@@ -23,18 +33,155 @@ const FILTER_CATEGORIES: ProjectCategory[] = ['all', 'fullstack', 'frontend', 's
 
 export function WorkSection({ copy, customProjects }: WorkSectionProps) {
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('all');
-  const [featuredMode, setFeaturedMode] = useState<InspectMode>('preview');
+  const [cardModes, setCardModes] = useState<Record<string, InspectMode>>({});
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [modalMode, setModalMode] = useState<InspectMode>('preview');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [modalShotIndex, setModalShotIndex] = useState(0);
+  const [isDraggingTrack, setIsDraggingTrack] = useState(false);
+  const carouselTrackRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+    moved: false,
+  });
 
   const allProjects = useMemo(
     () => mergeProjectsWithCustom(copy.projects, customProjects, copy.filterLabels),
     [copy.projects, customProjects, copy.filterLabels]
   );
 
-  const featuredProject = allProjects.find((p) => p.featured) ?? allProjects[0];
   const visibleProjects = filterProjects(allProjects, activeCategory);
+  const showOngoingCard = activeCategory === 'all';
+  const totalCarouselCards = visibleProjects.length + (showOngoingCard ? 1 : 0);
+
+  const getCardMode = (projectId: string): InspectMode => cardModes[projectId] ?? 'preview';
+
+  const setCardMode = (projectId: string, mode: InspectMode) => {
+    setCardModes((prev) => ({ ...prev, [projectId]: mode }));
+  };
+
+  const scrollToCard = (index: number) => {
+    const track = carouselTrackRef.current;
+    if (!track || totalCarouselCards === 0) {
+      return;
+    }
+    const clampedIndex = Math.max(0, Math.min(index, totalCarouselCards - 1));
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+    const targetCard = track.children[clampedIndex] as HTMLElement | undefined;
+
+    let targetLeft = 0;
+    if (clampedIndex === totalCarouselCards - 1) {
+      targetLeft = maxScroll;
+    } else if (targetCard) {
+      targetLeft = Math.min(maxScroll, Math.max(0, targetCard.offsetLeft));
+    }
+
+    track.scrollTo({
+      left: targetLeft,
+      behavior: 'smooth',
+    });
+    setActiveSlideIndex(clampedIndex);
+  };
+
+  const handleTrackScroll = () => {
+    const track = carouselTrackRef.current;
+    if (!track || track.children.length === 0) {
+      return;
+    }
+    const scrollLeft = track.scrollLeft;
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+
+    if (scrollLeft <= 2) {
+      setActiveSlideIndex(0);
+      return;
+    }
+    if (maxScroll > 0 && scrollLeft >= maxScroll - 2) {
+      setActiveSlideIndex(track.children.length - 1);
+      return;
+    }
+
+    let closestIndex = 0;
+    let minDistance = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < track.children.length; i += 1) {
+      const child = track.children[i] as HTMLElement;
+      const distance = Math.abs(child.offsetLeft - scrollLeft);
+      if (distance < minDistance) {
+        minDistance = distance;
+        closestIndex = i;
+      }
+    }
+    setActiveSlideIndex(closestIndex);
+  };
+
+  useEffect(() => {
+    setActiveSlideIndex(0);
+    if (carouselTrackRef.current) {
+      carouselTrackRef.current.scrollTo({ left: 0, behavior: 'auto' });
+    }
+  }, [activeCategory]);
+
+  const handleTrackMouseDown = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.button !== 0) {
+      return;
+    }
+    const target = event.target as HTMLElement;
+    if (target.closest('button, a, input, select, textarea')) {
+      return;
+    }
+    const track = carouselTrackRef.current;
+    if (!track) {
+      return;
+    }
+    dragStateRef.current = {
+      active: true,
+      startX: event.clientX,
+      startScrollLeft: track.scrollLeft,
+      moved: false,
+    };
+    setIsDraggingTrack(true);
+  };
+
+  useEffect(() => {
+    if (!isDraggingTrack) {
+      return;
+    }
+
+    const onWindowMouseMove = (event: globalThis.MouseEvent) => {
+      const drag = dragStateRef.current;
+      const track = carouselTrackRef.current;
+      if (!drag.active || !track) {
+        return;
+      }
+      const deltaX = event.clientX - drag.startX;
+      if (Math.abs(deltaX) > 6) {
+        drag.moved = true;
+      }
+      if (drag.moved) {
+        event.preventDefault();
+        track.scrollLeft = drag.startScrollLeft - deltaX;
+      }
+    };
+
+    const onWindowMouseUp = () => {
+      if (!dragStateRef.current.active) {
+        return;
+      }
+      dragStateRef.current.active = false;
+      setIsDraggingTrack(false);
+      window.setTimeout(() => {
+        dragStateRef.current.moved = false;
+      }, 0);
+    };
+
+    window.addEventListener('mousemove', onWindowMouseMove);
+    window.addEventListener('mouseup', onWindowMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', onWindowMouseMove);
+      window.removeEventListener('mouseup', onWindowMouseUp);
+    };
+  }, [isDraggingTrack]);
   const activeProject: WebProject | null =
     selectedId === null
       ? null
@@ -102,66 +249,215 @@ export function WorkSection({ copy, customProjects }: WorkSectionProps) {
             <h2 className="section-heading">{copy.sectionTitle}</h2>
             <p className="section-lead">{copy.sectionSub}</p>
           </div>
-        </div>
 
-        {/* Container Style 1: Asymmetric Featured Case Study directly on Void */}
-        <article className="featured-case">
-          <div className="featured-visual-col">
-            <div className="inspector-bar">
-              <span className="mono meta-quiet">{copy.featuredLabel}</span>
-              <div className="mode-segmented" role="group" aria-label="Inspector Mode">
-                <button
-                  type="button"
-                  className={featuredMode === 'preview' ? 'is-active' : ''}
-                  aria-pressed={featuredMode === 'preview'}
-                  onClick={() => setFeaturedMode('preview')}
-                >
-                  <Monitor size={14} aria-hidden="true" />
-                  <span>{copy.modePreview}</span>
-                </button>
-                <button
-                  type="button"
-                  className={featuredMode === 'architecture' ? 'is-active' : ''}
-                  aria-pressed={featuredMode === 'architecture'}
-                  onClick={() => setFeaturedMode('architecture')}
-                >
-                  <Layers size={14} aria-hidden="true" />
-                  <span>{copy.modeArchitecture}</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="featured-frame hud-bracket-frame">
-              <ProjectVisual project={featuredProject} mode={featuredMode} idPrefix="featured" />
-            </div>
-          </div>
-
-          <div className="featured-info-col">
-            <div className="project-meta-line mono">
-              <span>{featuredProject.categoryLabel}</span>
-              <span aria-hidden="true">&middot;</span>
-              <span>{featuredProject.role}</span>
-            </div>
-
-            <h3 className="featured-title">{featuredProject.title}</h3>
-            <p className="featured-summary">{featuredProject.summary}</p>
-
-            <div className="stack-inline-list mono">
-              {featuredProject.stack.join(' · ')}
-            </div>
-
-            <div className="featured-actions">
+          <div className="project-carousel-controls">
+            <span className="mono meta-quiet tabular" aria-live="polite">
+              {formatProjectCount(Math.min(activeSlideIndex + 1, Math.max(1, totalCarouselCards)))} /{' '}
+              {formatProjectCount(totalCarouselCards)}
+            </span>
+            <div className="project-carousel-nav">
               <button
                 type="button"
-                className="btn-solid"
-                onClick={() => openProjectModal(featuredProject.id, featuredMode)}
+                className="carousel-nav-btn"
+                onClick={() => scrollToCard(activeSlideIndex - 1)}
+                disabled={activeSlideIndex <= 0}
+                aria-label={copy.modal.prevLabel}
               >
-                {copy.inspectBtn}
-                <ArrowUpRight size={16} aria-hidden="true" />
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="carousel-nav-btn"
+                onClick={() => scrollToCard(activeSlideIndex + 1)}
+                disabled={activeSlideIndex >= totalCarouselCards - 1}
+                aria-label={copy.modal.nextLabel}
+              >
+                <ChevronRight size={18} aria-hidden="true" />
               </button>
             </div>
           </div>
-        </article>
+        </div>
+
+        {/* Container Style 1: Interactive Project Card Carousel */}
+        <div className="project-carousel-wrapper">
+          <div
+            ref={carouselTrackRef}
+            className={`project-carousel-track${isDraggingTrack ? ' is-dragging' : ''}`}
+            onScroll={handleTrackScroll}
+            onMouseDown={handleTrackMouseDown}
+            onDragStart={(e) => e.preventDefault()}
+            role="region"
+            aria-label={copy.sectionTitle}
+          >
+            {visibleProjects.map((project) => {
+              const cardMode = getCardMode(project.id);
+              const displayedStack = project.stack.slice(0, 4);
+              const remainingStack = project.stack.length - displayedStack.length;
+
+              return (
+                <article key={project.id} className="project-card">
+                  <div className="project-card-topbar">
+                    <span className="mono meta-quiet">
+                      {project.indexLabel} &middot; {project.year}
+                    </span>
+
+                    <div className="mode-segmented mode-segmented-sm" role="group" aria-label="Inspector Mode">
+                      <button
+                        type="button"
+                        className={cardMode === 'preview' ? 'is-active' : ''}
+                        aria-pressed={cardMode === 'preview'}
+                        onClick={() => setCardMode(project.id, 'preview')}
+                      >
+                        <Monitor size={13} aria-hidden="true" />
+                        <span>{copy.modePreview}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={cardMode === 'architecture' ? 'is-active' : ''}
+                        aria-pressed={cardMode === 'architecture'}
+                        onClick={() => setCardMode(project.id, 'architecture')}
+                      >
+                        <Layers size={13} aria-hidden="true" />
+                        <span>{copy.modeArchitecture}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div
+                    className="project-card-frame hud-bracket-frame"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${copy.inspectBtn}: ${project.title}`}
+                    onClick={() => {
+                      if (dragStateRef.current.moved) {
+                        return;
+                      }
+                      openProjectModal(project.id, cardMode);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openProjectModal(project.id, cardMode);
+                      }
+                    }}
+                  >
+                    <ProjectVisual
+                      project={project}
+                      mode={cardMode}
+                      idPrefix={`card-${project.id}`}
+                    />
+                  </div>
+
+                  <div className="project-card-body">
+                    <div className="project-meta-line mono">
+                      <span>{project.categoryLabel}</span>
+                      <span aria-hidden="true">&middot;</span>
+                      <span>{project.role}</span>
+                    </div>
+
+                    <h3 className="project-card-title">{project.title}</h3>
+                    <p className="project-card-summary">{project.summary}</p>
+
+                    <div className="project-card-stack mono">
+                      {displayedStack.map((tech) => (
+                        <span key={tech} className="project-stack-pill">
+                          {tech}
+                        </span>
+                      ))}
+                      {remainingStack > 0 && (
+                        <span className="project-stack-pill project-stack-more">
+                          +{remainingStack}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="project-card-actions">
+                      <button
+                        type="button"
+                        className="btn-solid"
+                        onClick={() => {
+                      if (dragStateRef.current.moved) {
+                        return;
+                      }
+                      openProjectModal(project.id, cardMode);
+                    }}
+                      >
+                        {copy.inspectBtn}
+                        <ArrowUpRight size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+
+            {showOngoingCard && (
+              <article className="project-card project-card-ongoing" aria-label="Ongoing Project">
+                <div className="project-card-topbar">
+                  <span className="mono meta-quiet">
+                    {formatProjectCount(visibleProjects.length + 1)} &middot; ONGOING
+                  </span>
+                  <span className="ongoing-status-badge mono">
+                    <span className="ongoing-pulse-dot" aria-hidden="true" />
+                    <span>ONGOING</span>
+                  </span>
+                </div>
+
+                <div className="project-card-frame project-ongoing-frame hud-bracket-frame">
+                  <div className="ongoing-visual-inner">
+                    <div className="ongoing-grid-bg" aria-hidden="true" />
+                    <div className="ongoing-center-badge">
+                      <Clock size={22} aria-hidden="true" />
+                      <span className="mono ongoing-visual-label">ONGOING</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="project-card-body">
+                  <div className="project-meta-line mono">
+                    <span>IN PROGRESS</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>NEXT BUILD</span>
+                  </div>
+
+                  <h3 className="project-card-title">Ongoing</h3>
+                  <p className="project-card-summary">
+                    Proyek web berikutnya sedang dalam tahap perancangan dan pengembangan.
+                  </p>
+
+                  <div className="project-card-stack mono">
+                    <span className="project-stack-pill">Architecture</span>
+                    <span className="project-stack-pill">UI System</span>
+                    <span className="project-stack-pill">In Dev</span>
+                  </div>
+
+                  <div className="project-card-actions">
+                    <span className="ongoing-cta-placeholder mono">
+                      <Clock size={14} aria-hidden="true" />
+                      <span>Ongoing</span>
+                    </span>
+                  </div>
+                </div>
+              </article>
+            )}
+          </div>
+
+          {totalCarouselCards > 1 && (
+            <div className="project-carousel-dots" role="tablist" aria-label="Project slides">
+              {Array.from({ length: totalCarouselCards }).map((_, idx) => (
+                <button
+                  key={`dot-${idx}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeSlideIndex === idx}
+                  aria-label={`Slide ${idx + 1}`}
+                  className={`carousel-dot ${activeSlideIndex === idx ? 'is-active' : ''}`}
+                  onClick={() => scrollToCard(idx)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* Container Style 2: Interactive Project Ledger (bordered table rows on --ink) */}
         <div className="ledger-block">
