@@ -1,0 +1,15 @@
+# Dependabot membuka PR pembaruan dependensi mingguan agar
+# kerentanan bisa ditambal cepat. Aktifkan juga alert-nya di
+# Settings > Code security and analysis pada repo GitHub.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
