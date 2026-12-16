@@ -4,9 +4,10 @@ interface ProjectVisualProps {
   project: WebProject;
   mode: InspectMode;
   idPrefix: string;
+  imageOverride?: string;
 }
 
-export function ProjectVisual({ project, mode, idPrefix }: ProjectVisualProps) {
+export function ProjectVisual({ project, mode, idPrefix, imageOverride }: ProjectVisualProps) {
   const gridPatternId = `${idPrefix}-${project.id}-plus`;
 
   if (mode === 'architecture') {
@@ -119,10 +120,11 @@ export function ProjectVisual({ project, mode, idPrefix }: ProjectVisualProps) {
   }
 
   // Render uploaded UI screenshot when available in UI Preview mode
-  if (project.imageUrl) {
+  const previewImage = imageOverride ?? project.imageUrl;
+  if (previewImage) {
     return (
       <img
-        src={project.imageUrl}
+        src={previewImage}
         alt={`${project.title} UI preview`}
         className="project-preview-image"
       />

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Download, ImagePlus, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Download, ImagePlus, Lock, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import type {
   Language,
   PortfolioCopy,
@@ -13,6 +13,7 @@ import {
   validatePortraitFile,
   validateProjectDraft,
 } from '../utils/portfolioLogic';
+import { ImageCropDialog } from './ImageCropDialog';
 
 interface LocalStudioPageProps {
   lang: Language;
@@ -32,6 +33,32 @@ const CATEGORY_OPTIONS: Array<Exclude<ProjectCategory, 'all'>> = [
   'systems',
 ];
 
+const MAX_GALLERY_IMAGES = 8;
+const IMAGE_ASPECT_RATIO = 16 / 10;
+
+type CropTarget = 'cover' | 'gallery';
+
+interface CropTask {
+  key: string;
+  sourceUrl: string;
+  target: CropTarget;
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Unreadable file'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
 function createDraft(project: WebProject | null): ProjectDraftInput {
   if (!project) {
     return {
@@ -45,6 +72,7 @@ function createDraft(project: WebProject | null): ProjectDraftInput {
       stackRaw: '',
       repoUrl: '',
       imageUrl: undefined,
+      galleryUrls: [],
     };
   }
   return {
@@ -59,6 +87,7 @@ function createDraft(project: WebProject | null): ProjectDraftInput {
     stackRaw: project.stack.join(', '),
     repoUrl: project.repoUrl ?? '',
     imageUrl: project.imageUrl,
+    galleryUrls: project.galleryUrls ? [...project.galleryUrls] : [],
   };
 }
 
@@ -74,11 +103,13 @@ export function LocalStudioPage({
   onNotify,
 }: LocalStudioPageProps) {
   const formId = useId();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<ProjectDraftInput>(() => createDraft(null));
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [cropQueue, setCropQueue] = useState<CropTask[]>([]);
   const appliedEditIdRef = useRef<string | null>(null);
 
   const f = copy.addForm;
@@ -110,6 +141,7 @@ export function LocalStudioPage({
     setEditingId(target.id);
     setDraft(createDraft(target));
     setErrorMessage(null);
+    setCropQueue([]);
   }, [initialEditId, studioProjects]);
   const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
   const allowed = isLocalStudioAllowed(hostname, import.meta.env.DEV);
@@ -150,31 +182,107 @@ export function LocalStudioPage({
     }
   };
 
-  const handleImageSelect = (file: File | undefined) => {
-    if (!file) {
+  const queueImagesForCrop = async (files: FileList | null, target: CropTarget) => {
+    if (!files || files.length === 0) {
       return;
     }
-    const validation = validatePortraitFile({ type: file.type, size: file.size });
-    if (!validation.valid) {
-      setErrorMessage(validation.reason === 'size' ? f.imageErrorSize : f.imageErrorType);
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setDraft((prev) => ({ ...prev, imageUrl: reader.result as string }));
-        setErrorMessage(null);
+    let incoming = Array.from(files);
+    if (target === 'gallery') {
+      const usedSlots =
+        (draft.galleryUrls?.length ?? 0) + cropQueue.filter((task) => task.target === 'gallery').length;
+      const remaining = MAX_GALLERY_IMAGES - usedSlots;
+      if (remaining <= 0) {
+        setErrorMessage(f.galleryErrorMax);
+        return;
       }
-    };
-    reader.readAsDataURL(file);
+      if (incoming.length > remaining) {
+        setErrorMessage(f.galleryErrorMax);
+        incoming = incoming.slice(0, remaining);
+      }
+    }
+
+    const tasks: CropTask[] = [];
+    let hadInvalid = false;
+    for (const file of incoming) {
+      const validation = validatePortraitFile({ type: file.type, size: file.size });
+      if (!validation.valid) {
+        hadInvalid = true;
+        setErrorMessage(validation.reason === 'size' ? f.imageErrorSize : f.imageErrorType);
+        continue;
+      }
+      try {
+        const sourceUrl = await readFileAsDataUrl(file);
+        tasks.push({
+          key: `${Date.now()}-${target}-${Math.random().toString(36).slice(2, 8)}`,
+          sourceUrl,
+          target,
+        });
+      } catch {
+        hadInvalid = true;
+        setErrorMessage(f.cropError);
+      }
+    }
+    if (!hadInvalid) {
+      setErrorMessage(null);
+    }
+    if (tasks.length > 0) {
+      setCropQueue((prev) => [...prev, ...tasks]);
+    }
+  };
+
+  const handleCropApply = (dataUrl: string) => {
+    const [current, ...rest] = cropQueue;
+    if (current?.target === 'cover') {
+      setDraft((prev) => ({ ...prev, imageUrl: dataUrl }));
+    } else if (current?.target === 'gallery') {
+      setDraft((prev) => {
+        const gallery = prev.galleryUrls ?? [];
+        if (gallery.length >= MAX_GALLERY_IMAGES) {
+          return prev;
+        }
+        return { ...prev, galleryUrls: [...gallery, dataUrl] };
+      });
+    }
+    setCropQueue(rest);
+  };
+
+  const handleCropCancel = () => {
+    setCropQueue((prev) => prev.slice(1));
+  };
+
+  const handleGalleryRemove = (index: number) => {
+    setDraft((prev) => ({
+      ...prev,
+      galleryUrls: (prev.galleryUrls ?? []).filter((_, idx) => idx !== index),
+    }));
+  };
+
+  const handleSetCoverFromGallery = (index: number) => {
+    setDraft((prev) => {
+      const gallery = [...(prev.galleryUrls ?? [])];
+      const chosen = gallery[index];
+      if (!chosen) {
+        return prev;
+      }
+      if (prev.imageUrl) {
+        gallery[index] = prev.imageUrl;
+      } else {
+        gallery.splice(index, 1);
+      }
+      return { ...prev, imageUrl: chosen, galleryUrls: gallery };
+    });
   };
 
   const resetForm = () => {
     setEditingId(null);
     setDraft(createDraft(null));
     setErrorMessage(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+    setCropQueue([]);
+    if (coverInputRef.current) {
+      coverInputRef.current.value = '';
+    }
+    if (galleryInputRef.current) {
+      galleryInputRef.current.value = '';
     }
   };
 
@@ -444,12 +552,16 @@ export function LocalStudioPage({
                 <div className="form-field form-span-full">
                   <span className="mono form-label">{f.imageLabel}</span>
                   <input
-                    ref={fileInputRef}
+                    ref={coverInputRef}
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     className="sr-only"
                     aria-label={f.imageLabel}
-                    onChange={(e) => handleImageSelect(e.target.files?.[0])}
+                    onChange={(e) => {
+                      const files = e.target.files;
+                      void queueImagesForCrop(files, 'cover');
+                      e.target.value = '';
+                    }}
                   />
                   <div className="form-image-picker">
                     {draft.imageUrl ? (
@@ -463,7 +575,7 @@ export function LocalStudioPage({
                           <button
                             type="button"
                             className="btn-outline"
-                            onClick={() => fileInputRef.current?.click()}
+                            onClick={() => coverInputRef.current?.click()}
                           >
                             <ImagePlus size={15} aria-hidden="true" />
                             <span>{f.imageChoose}</span>
@@ -471,12 +583,7 @@ export function LocalStudioPage({
                           <button
                             type="button"
                             className="btn-outline"
-                            onClick={() => {
-                              setDraft((prev) => ({ ...prev, imageUrl: undefined }));
-                              if (fileInputRef.current) {
-                                fileInputRef.current.value = '';
-                              }
-                            }}
+                            onClick={() => setDraft((prev) => ({ ...prev, imageUrl: undefined }))}
                           >
                             <Trash2 size={15} aria-hidden="true" />
                             <span>{f.imageClear}</span>
@@ -487,13 +594,72 @@ export function LocalStudioPage({
                       <button
                         type="button"
                         className="form-image-drop"
-                        onClick={() => fileInputRef.current?.click()}
+                        onClick={() => coverInputRef.current?.click()}
                       >
                         <ImagePlus size={18} aria-hidden="true" />
                         <span>{f.imageHint}</span>
                       </button>
                     )}
                   </div>
+                </div>
+
+                <div className="form-field form-span-full">
+                  <span className="mono form-label">{f.galleryLabel}</span>
+                  <input
+                    ref={galleryInputRef}
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    aria-label={f.galleryLabel}
+                    onChange={(e) => {
+                      const files = e.target.files;
+                      void queueImagesForCrop(files, 'gallery');
+                      e.target.value = '';
+                    }}
+                  />
+                  {(draft.galleryUrls?.length ?? 0) > 0 && (
+                    <div className="gallery-grid">
+                      {(draft.galleryUrls ?? []).map((url, index) => (
+                        <div key={`${index}-${url.slice(-20)}`} className="gallery-item">
+                          <img
+                            src={url}
+                            alt={`${draft.title || f.galleryLabel} ${index + 1}`}
+                            className="gallery-thumb"
+                          />
+                          <div className="gallery-item-actions">
+                            <button
+                              type="button"
+                              className="gallery-icon-btn"
+                              aria-label={f.gallerySetCover}
+                              title={f.gallerySetCover}
+                              onClick={() => handleSetCoverFromGallery(index)}
+                            >
+                              <Star size={14} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className="gallery-icon-btn"
+                              aria-label={f.galleryRemove}
+                              title={f.galleryRemove}
+                              onClick={() => handleGalleryRemove(index)}
+                            >
+                              <Trash2 size={14} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className="form-image-drop"
+                    onClick={() => galleryInputRef.current?.click()}
+                  >
+                    <ImagePlus size={18} aria-hidden="true" />
+                    <span>{f.galleryAdd}</span>
+                  </button>
+                  <span className="form-hint">{f.galleryHint}</span>
                 </div>
               </div>
 
@@ -544,6 +710,7 @@ export function LocalStudioPage({
                             setEditingId(project.id);
                             setDraft(createDraft(project));
                             setErrorMessage(null);
+                            setCropQueue([]);
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                           }}
                         >
@@ -578,6 +745,24 @@ export function LocalStudioPage({
           </aside>
         </div>
       </div>
+
+      {cropQueue[0] && (
+        <ImageCropDialog
+          key={cropQueue[0].key}
+          sourceUrl={cropQueue[0].sourceUrl}
+          aspectRatio={IMAGE_ASPECT_RATIO}
+          title={f.cropTitle}
+          hint={f.cropHint}
+          zoomLabel={f.cropZoomLabel}
+          rotateLabel={f.cropRotate}
+          resetLabel={f.cropReset}
+          applyLabel={f.cropApply}
+          cancelLabel={f.cropCancel}
+          errorLabel={f.cropError}
+          onApply={handleCropApply}
+          onCancel={handleCropCancel}
+        />
+      )}
     </main>
   );
 }

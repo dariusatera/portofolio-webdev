@@ -44,7 +44,13 @@ Cara membuka di lokal:
 Saat menyimpan di lokal, studio menulis data ke:
 
 - `src/data/customProjects.ts` untuk data proyek
-- `public/assets/projects/` untuk gambar proyek
+- `public/assets/projects/` untuk gambar sampul dan galeri screenshot
+
+Fitur studio:
+
+- **Sampul**: pilih satu gambar, lalu atur potongannya di editor (geser gambar, atur zoom, putar 90°, reset). Hasil potongan berasio 16:10.
+- **Galeri screenshot**: pilih beberapa gambar sekaligus (maks. 8). Setiap gambar masuk editor potong satu per satu sebelum ditambahkan ke galeri. Di galeri ada tombol untuk menjadikan gambar sebagai sampul atau menghapusnya.
+- Galeri screenshot tampil di modal detail proyek pada situs utama. Klik thumbnail untuk berpindah gambar.
 
 Proyek bawaan yang diubah disimpan sebagai entri baru dengan id yang sama, sehingga menggantikan proyek bawaan di tampilan. Daftar proyek bawaan ada di `src/data/portfolioData.ts`.
 
@@ -63,7 +69,7 @@ vercel.json     Konfigurasi build dan rewrite untuk Vercel
 
 ## Foto profil
 
-Foto default ada di `public/assets/portrait-firmas.webp` dan dipakai di bagian "Tentang Saya". Tombol ganti foto dan mode warna berjalan di sisi browser. Tombol reset mengembalikan foto ke foto default.
+Foto profil ada di `public/assets/portrait-firmas.webp` dan dipakai di bagian "Tentang Saya". Foto tampil hitam putih dan tidak ada tombol ganti foto di halaman utama. Untuk mengganti foto, timpa file `public/assets/portrait-firmas.webp` dengan foto baru (format WebP), lalu commit dan push.
 
 ## Deploy ke Vercel
 

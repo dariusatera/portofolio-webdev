@@ -27,6 +27,7 @@ export interface WebProject {
   repoUrl?: string;
   liveUrl?: string;
   imageUrl?: string;
+  galleryUrls?: string[];
   featured?: boolean;
   isCustom?: boolean;
 }
@@ -43,6 +44,7 @@ export interface ProjectDraftInput {
   stackRaw: string;
   repoUrl?: string;
   imageUrl?: string;
+  galleryUrls?: string[];
 }
 
 export interface StackItem {
@@ -131,6 +133,20 @@ export interface PortfolioCopy {
       imageHint: string;
       imageChoose: string;
       imageClear: string;
+      galleryLabel: string;
+      galleryHint: string;
+      galleryAdd: string;
+      galleryRemove: string;
+      gallerySetCover: string;
+      galleryErrorMax: string;
+      cropTitle: string;
+      cropHint: string;
+      cropZoomLabel: string;
+      cropRotate: string;
+      cropReset: string;
+      cropApply: string;
+      cropCancel: string;
+      cropError: string;
       saveBtn: string;
       updateBtn: string;
       cancelBtn: string;

@@ -18,6 +18,7 @@ import {
   validateProjectDraft,
 } from './portfolioLogic';
 import type { WebProject } from '../types/portfolio';
+import { clampCropPan, getCropDisplayScale, getRotatedSize } from './imageCrop';
 
 const SAMPLE_PROJECTS: WebProject[] = [
   {
@@ -287,6 +288,54 @@ test('isLocalStudioAllowed allows dev server or localhost hosts and blocks publi
   assert.equal(isLocalStudioAllowed('127.0.0.1', false), true);
   assert.equal(isLocalStudioAllowed('firmas.github.io', false), false);
   assert.equal(isLocalStudioAllowed('firmas.github.io', true), true);
+});
+
+test('buildCustomProject keeps a trimmed gallery capped at eight images', () => {
+  const gallery = Array.from({ length: 10 }, (_, i) => ` data:image/webp;base64,AAA${i} `);
+  const built = buildCustomProject(
+    {
+      title: 'Galeri Proyek',
+      category: 'frontend',
+      year: '2026',
+      role: 'Frontend Dev',
+      summary: 'Proyek dengan banyak screenshot.',
+      problem: '',
+      solution: '',
+      stackRaw: 'React',
+      imageUrl: 'data:image/webp;base64,COVER',
+      galleryUrls: ['  ', ...gallery],
+    },
+    {
+      indexNumber: 1,
+      categoryLabel: 'Frontend',
+      defaultProblem: 'Fallback',
+      defaultSolution: 'Fallback',
+      defaultRepoLabel: 'Demo',
+      idOverride: 'gallery-1',
+    }
+  );
+  assert.equal(built.galleryUrls?.length, 8);
+  assert.equal(built.galleryUrls?.[0], 'data:image/webp;base64,AAA0');
+  assert.equal(built.imageUrl, 'data:image/webp;base64,COVER');
+});
+
+test('crop helpers swap rotated size, cover the frame, and clamp pan inside bounds', () => {
+  assert.deepEqual(getRotatedSize(800, 400, 90), { width: 400, height: 800 });
+  assert.deepEqual(getRotatedSize(800, 400, 180), { width: 800, height: 400 });
+
+  const base = {
+    sourceWidth: 800,
+    sourceHeight: 400,
+    frameWidth: 640,
+    frameHeight: 400,
+    rotation: 0 as const,
+    zoom: 1,
+  };
+  // Cover scale fits height (400/400 = 1), leaving horizontal spare pan.
+  assert.equal(getCropDisplayScale(base), 1);
+  assert.deepEqual(clampCropPan(base, { x: 500, y: 500 }), { x: 80, y: 0 });
+  assert.deepEqual(clampCropPan(base, { x: -999, y: -5 }), { x: -80, y: 0 });
+  assert.equal(getCropDisplayScale({ ...base, zoom: 2 }), 2);
 });
 
 

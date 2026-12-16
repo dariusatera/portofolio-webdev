@@ -26,6 +26,7 @@ export function WorkSection({ copy, customProjects }: WorkSectionProps) {
   const [featuredMode, setFeaturedMode] = useState<InspectMode>('preview');
   const [modalMode, setModalMode] = useState<InspectMode>('preview');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [modalShotIndex, setModalShotIndex] = useState(0);
 
   const allProjects = useMemo(
     () => mergeProjectsWithCustom(copy.projects, customProjects, copy.filterLabels),
@@ -38,6 +39,21 @@ export function WorkSection({ copy, customProjects }: WorkSectionProps) {
     selectedId === null
       ? null
       : allProjects.find((item) => item.id === selectedId) ?? null;
+
+  const activeShots = useMemo(() => {
+    if (!activeProject) {
+      return [];
+    }
+    return [activeProject.imageUrl, ...(activeProject.galleryUrls ?? [])].filter(
+      (url): url is string => typeof url === 'string' && url.length > 0
+    );
+  }, [activeProject]);
+
+  const activeShot = activeShots[Math.min(modalShotIndex, Math.max(0, activeShots.length - 1))];
+
+  useEffect(() => {
+    setModalShotIndex(0);
+  }, [selectedId]);
 
   useEffect(() => {
     if (selectedId === null) {
@@ -72,6 +88,7 @@ export function WorkSection({ copy, customProjects }: WorkSectionProps) {
 
   const openProjectModal = (projectId: string, initialMode: InspectMode = 'preview') => {
     setModalMode(initialMode);
+    setModalShotIndex(0);
     setSelectedId(projectId);
   };
 
@@ -247,8 +264,34 @@ export function WorkSection({ copy, customProjects }: WorkSectionProps) {
             </div>
 
             <div className="modal-visual-box hud-bracket-frame">
-              <ProjectVisual project={activeProject} mode={modalMode} idPrefix="modal" />
+              <ProjectVisual
+                project={activeProject}
+                mode={modalMode}
+                idPrefix="modal"
+                imageOverride={modalMode === 'preview' ? activeShot : undefined}
+              />
             </div>
+
+            {modalMode === 'preview' && activeShots.length > 1 && (
+              <div
+                className="modal-gallery"
+                role="group"
+                aria-label={`${activeProject.title} screenshot`}
+              >
+                {activeShots.map((url, index) => (
+                  <button
+                    key={`${index}-${url.slice(-20)}`}
+                    type="button"
+                    className={`modal-gallery-thumb ${index === modalShotIndex ? 'is-active' : ''}`}
+                    aria-label={`${activeProject.title} screenshot ${index + 1}`}
+                    aria-pressed={index === modalShotIndex}
+                    onClick={() => setModalShotIndex(index)}
+                  >
+                    <img src={url} alt="" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="modal-body">
               <div className="project-meta-line mono">

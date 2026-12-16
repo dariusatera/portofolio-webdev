@@ -178,6 +178,10 @@ export function buildCustomProject(
   const trimmedYear = draft.year.trim();
   const problem = draft.problem.trim() || options.defaultProblem;
   const solution = draft.solution.trim() || options.defaultSolution;
+  const galleryUrls = (draft.galleryUrls ?? [])
+    .map((url) => (typeof url === 'string' ? url.trim() : ''))
+    .filter(Boolean)
+    .slice(0, 8);
 
   return {
     id: draft.id ?? options.idOverride ?? `custom-${Date.now()}`,
@@ -211,6 +215,7 @@ export function buildCustomProject(
     repoLabel: options.defaultRepoLabel,
     repoUrl: safeRepoUrl,
     imageUrl: draft.imageUrl || undefined,
+    ...(galleryUrls.length > 0 ? { galleryUrls } : {}),
     isCustom: true,
   };
 }

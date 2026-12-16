@@ -5,8 +5,9 @@ import path from 'path';
 import type { Plugin, ViteDevServer } from 'vite';
 import {defineConfig} from 'vite';
 
-const MAX_BODY_BYTES = 14 * 1024 * 1024;
+const MAX_BODY_BYTES = 48 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_GALLERY_IMAGES = 8;
 const ALLOWED_CATEGORIES = new Set(['fullstack', 'frontend', 'systems']);
 
 function sanitizeSlug(raw: unknown): string {
@@ -17,7 +18,12 @@ function sanitizeSlug(raw: unknown): string {
   return cleaned || `project-${Date.now()}`;
 }
 
-function sanitizeImagePath(raw: unknown, safeId: string, assetsDir: string): string | undefined {
+function sanitizeImagePath(
+  raw: unknown,
+  safeId: string,
+  assetsDir: string,
+  suffix = ''
+): string | undefined {
   if (typeof raw !== 'string' || !raw.trim()) {
     return undefined;
   }
@@ -42,7 +48,7 @@ function sanitizeImagePath(raw: unknown, safeId: string, assetsDir: string): str
   }
 
   fs.mkdirSync(assetsDir, { recursive: true });
-  const fileName = `${safeId}.${ext}`;
+  const fileName = `${safeId}${suffix}.${ext}`;
   const outPath = path.resolve(assetsDir, fileName);
   if (!outPath.startsWith(assetsDir + path.sep)) {
     return undefined;
@@ -66,13 +72,16 @@ function sanitizeRepoUrl(raw: unknown): string | undefined {
   }
 }
 
-function cleanupOrphanedProjectImages(projects: Array<{ imageUrl?: string }>, assetsDir: string): void {
+function cleanupOrphanedProjectImages(
+  projects: Array<{ imageUrl?: string; galleryUrls?: string[] }>,
+  assetsDir: string
+): void {
   if (!fs.existsSync(assetsDir)) {
     return;
   }
   const activeFiles = new Set(
     projects
-      .map((p) => p.imageUrl)
+      .flatMap((p) => [p.imageUrl, ...(p.galleryUrls ?? [])])
       .filter((u): u is string => typeof u === 'string' && u.startsWith('/assets/projects/'))
       .map((u) => path.basename(u))
   );
@@ -156,6 +165,21 @@ function localStudioPlugin(rootDir: string): Plugin {
                       }))
                   : [];
 
+                const savedImageUrl = sanitizeImagePath(item.imageUrl, safeId, assetsDir);
+                const gallerySource = Array.isArray(item.galleryUrls) ? item.galleryUrls : [];
+                const savedGalleryUrls: string[] = [];
+                for (let gIdx = 0; gIdx < gallerySource.length && savedGalleryUrls.length < MAX_GALLERY_IMAGES; gIdx += 1) {
+                  const saved = sanitizeImagePath(
+                    gallerySource[gIdx],
+                    safeId,
+                    assetsDir,
+                    `-shot-${gIdx + 1}`
+                  );
+                  if (saved) {
+                    savedGalleryUrls.push(saved);
+                  }
+                }
+
                 return {
                   id: safeId,
                   indexLabel: String(idx + 1).padStart(2, '0'),
@@ -171,9 +195,8 @@ function localStudioPlugin(rootDir: string): Plugin {
                   layers,
                   repoLabel: String(item.repoLabel ?? 'Project Link').trim(),
                   ...(sanitizeRepoUrl(item.repoUrl) ? { repoUrl: sanitizeRepoUrl(item.repoUrl) } : {}),
-                  ...(sanitizeImagePath(item.imageUrl, safeId, assetsDir)
-                    ? { imageUrl: sanitizeImagePath(item.imageUrl, safeId, assetsDir) }
-                    : {}),
+                  ...(savedImageUrl ? { imageUrl: savedImageUrl } : {}),
+                  ...(savedGalleryUrls.length > 0 ? { galleryUrls: savedGalleryUrls } : {}),
                   isCustom: true,
                 };
               })
