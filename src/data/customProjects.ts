@@ -106,5 +106,50 @@ export const CUSTOM_PROJECTS: WebProject[] = [
       "/assets/projects/custom-1797413709044-shot-7.webp"
     ],
     "isCustom": true
+  },
+  {
+    "id": "cutboard-3d",
+    "indexLabel": "03",
+    "title": "CutBoard 3D",
+    "category": "frontend",
+    "categoryLabel": "Frontend",
+    "year": "2026",
+    "role": "Frontend Web Developer",
+    "summary": "Aplikasi web client-side untuk menghitung pola potong material lembaran (triplek, MDF, blockboard) dengan algoritma 2D Guillotine Bin-Packing, plus kanvas desain 3D bebas untuk menyusun komponen furnitur.",
+    "problem": "Menentukan pola potong lembaran secara manual rawan sisa bahan berlebih dan salah hitung. Pengguna juga butuh cara menyusun komponen furnitur sebelum masuk ke daftar potong.",
+    "solution": "Membangun kalkulator potong 2D berbasis diagram SVG dengan algoritma guillotine, kerf, edge trim, dan optimasi efisiensi bahan. Menambahkan kanvas 3D dengan template furnitur dan inspector papan; semua perhitungan berjalan di browser dan data tersimpan di localStorage.",
+    "stack": [
+      "Next.js 15",
+      "React 19",
+      "TypeScript",
+      "Tailwind CSS v4",
+      "Three.js",
+      "React Three Fiber",
+      "Drei"
+    ],
+    "layers": [
+      {
+        "layer": "01 · Interface",
+        "tech": "Next.js 15 & Tailwind CSS v4",
+        "detail": "Workspace dua tab: desain 3D dan kalkulator potong, responsif di desktop dan ponsel."
+      },
+      {
+        "layer": "02 · Core Flow",
+        "tech": "TypeScript & Guillotine Bin-Packing",
+        "detail": "Optimasi pola potong 2D, kerf, trim, ringkasan efisiensi, dan konversi komponen 3D ke cutlist."
+      },
+      {
+        "layer": "03 · Visual 3D",
+        "tech": "Three.js · React Three Fiber · Drei",
+        "detail": "Kanvas 3D bebas dengan template kabinet, meja, kursi, dan rak terbuka."
+      }
+    ],
+    "repoLabel": "Tautan Proyek",
+    "repoUrl": "https://github.com/dariusatera/CutBoard-3D",
+    "imageUrl": "/assets/projects/cutboard-3d.webp",
+    "galleryUrls": [
+      "/assets/projects/cutboard-3d-shot-1.webp"
+    ],
+    "isCustom": true
   }
 ];
