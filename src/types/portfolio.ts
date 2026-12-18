@@ -43,6 +43,7 @@ export interface ProjectDraftInput {
   solution: string;
   stackRaw: string;
   repoUrl?: string;
+  liveUrl?: string;
   imageUrl?: string;
   galleryUrls?: string[];
 }
@@ -107,8 +108,9 @@ export interface PortfolioCopy {
       closeLabel: string;
       editLabel: string;
       deleteLabel: string;
-      visitLinkLabel: string;
-      repoMissingNote: string;
+              visitLinkLabel: string;
+        visitDemoLabel: string;
+        repoMissingNote: string;
     };
     addForm: {
       createTitle: string;
@@ -127,8 +129,10 @@ export interface PortfolioCopy {
       problemPlaceholder: string;
       solutionLabel: string;
       solutionPlaceholder: string;
-      repoUrlLabel: string;
-      repoUrlPlaceholder: string;
+              repoUrlLabel: string;
+        repoUrlPlaceholder: string;
+        liveUrlLabel: string;
+        liveUrlPlaceholder: string;
       imageLabel: string;
       imageHint: string;
       imageChoose: string;

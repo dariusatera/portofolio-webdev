@@ -146,6 +146,7 @@ export const CUSTOM_PROJECTS: WebProject[] = [
     ],
     "repoLabel": "Tautan Proyek",
     "repoUrl": "https://github.com/dariusatera/CutBoard-3D",
+    "liveUrl": "https://cutboard-3d.vercel.app/",
     "imageUrl": "/assets/projects/cutboard-3d.webp",
     "galleryUrls": [
       "/assets/projects/cutboard-3d-shot-1.webp"

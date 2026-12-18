@@ -71,6 +71,7 @@ function createDraft(project: WebProject | null): ProjectDraftInput {
       solution: '',
       stackRaw: '',
       repoUrl: '',
+      liveUrl: '',
       imageUrl: undefined,
       galleryUrls: [],
     };
@@ -86,6 +87,7 @@ function createDraft(project: WebProject | null): ProjectDraftInput {
     solution: project.solution,
     stackRaw: project.stack.join(', '),
     repoUrl: project.repoUrl ?? '',
+    liveUrl: project.liveUrl ?? '',
     imageUrl: project.imageUrl,
     galleryUrls: project.galleryUrls ? [...project.galleryUrls] : [],
   };
@@ -546,6 +548,20 @@ export function LocalStudioPage({
                     placeholder={f.repoUrlPlaceholder}
                     value={draft.repoUrl ?? ''}
                     onChange={(e) => setDraft((prev) => ({ ...prev, repoUrl: e.target.value }))}
+                  />
+                </div>
+
+                <div className="form-field form-span-full">
+                  <label htmlFor={`${formId}-live`} className="mono form-label">
+                    {f.liveUrlLabel}
+                  </label>
+                  <input
+                    id={`${formId}-live`}
+                    type="url"
+                    className="form-input"
+                    placeholder={f.liveUrlPlaceholder}
+                    value={draft.liveUrl ?? ''}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, liveUrl: e.target.value }))}
                   />
                 </div>
 

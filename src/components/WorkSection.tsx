@@ -240,6 +240,7 @@ export function WorkSection({ copy, customProjects }: WorkSectionProps) {
   };
 
   const activeRepoHref = activeProject ? sanitizeExternalUrl(activeProject.repoUrl) : null;
+  const activeLiveHref = activeProject ? sanitizeExternalUrl(activeProject.liveUrl) : null;
 
   return (
     <section id="work" className="section-void">
@@ -627,21 +628,35 @@ export function WorkSection({ copy, customProjects }: WorkSectionProps) {
               </div>
 
               <div className="modal-links-bar">
-                {activeRepoHref ? (
-                  <a
-                    href={activeRepoHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-outline"
-                  >
-                    <span>{copy.modal.visitLinkLabel}</span>
-                    <ExternalLink size={15} aria-hidden="true" />
-                  </a>
-                ) : (
-                  <p className="mono modal-repo-note">
-                    {activeProject.repoLabel} — {copy.modal.repoMissingNote}
-                  </p>
-                )}
+                <div className="modal-links-group">
+                  {activeLiveHref && (
+                    <a
+                      href={activeLiveHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-solid"
+                    >
+                      <span>{copy.modal.visitDemoLabel}</span>
+                      <ExternalLink size={15} aria-hidden="true" />
+                    </a>
+                  )}
+                  {activeRepoHref && (
+                    <a
+                      href={activeRepoHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-outline"
+                    >
+                      <span>{copy.modal.visitLinkLabel}</span>
+                      <ExternalLink size={15} aria-hidden="true" />
+                    </a>
+                  )}
+                  {!activeLiveHref && !activeRepoHref && (
+                    <p className="mono modal-repo-note">
+                      {activeProject.repoLabel} — {copy.modal.repoMissingNote}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
 

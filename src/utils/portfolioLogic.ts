@@ -149,7 +149,10 @@ export function validateProjectDraft(draft: ProjectDraftInput): ProjectDraftVali
     missingFields.push('role');
   }
   const hasRawUrl = Boolean(draft.repoUrl && draft.repoUrl.trim().length > 0);
-  const invalidUrl = hasRawUrl && sanitizeExternalUrl(draft.repoUrl) === null;
+  const hasRawLiveUrl = Boolean(draft.liveUrl && draft.liveUrl.trim().length > 0);
+  const invalidUrl =
+    (hasRawUrl && sanitizeExternalUrl(draft.repoUrl) === null) ||
+    (hasRawLiveUrl && sanitizeExternalUrl(draft.liveUrl) === null);
 
   return {
     valid: missingFields.length === 0 && !invalidUrl,
@@ -172,6 +175,7 @@ export function buildCustomProject(
   const stack = parseStackTags(draft.stackRaw);
   const normalizedStack = stack.length > 0 ? stack : ['Web UI'];
   const safeRepoUrl = sanitizeExternalUrl(draft.repoUrl) ?? undefined;
+  const safeLiveUrl = sanitizeExternalUrl(draft.liveUrl) ?? undefined;
   const trimmedTitle = draft.title.trim();
   const trimmedSummary = draft.summary.trim();
   const trimmedRole = draft.role.trim();
@@ -214,6 +218,7 @@ export function buildCustomProject(
     ],
     repoLabel: options.defaultRepoLabel,
     repoUrl: safeRepoUrl,
+    ...(safeLiveUrl ? { liveUrl: safeLiveUrl } : {}),
     imageUrl: draft.imageUrl || undefined,
     ...(galleryUrls.length > 0 ? { galleryUrls } : {}),
     isCustom: true,

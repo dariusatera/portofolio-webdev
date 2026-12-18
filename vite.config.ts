@@ -195,6 +195,7 @@ function localStudioPlugin(rootDir: string): Plugin {
                   layers,
                   repoLabel: String(item.repoLabel ?? 'Project Link').trim(),
                   ...(sanitizeRepoUrl(item.repoUrl) ? { repoUrl: sanitizeRepoUrl(item.repoUrl) } : {}),
+                  ...(sanitizeRepoUrl(item.liveUrl) ? { liveUrl: sanitizeRepoUrl(item.liveUrl) } : {}),
                   ...(savedImageUrl ? { imageUrl: savedImageUrl } : {}),
                   ...(savedGalleryUrls.length > 0 ? { galleryUrls: savedGalleryUrls } : {}),
                   isCustom: true,
