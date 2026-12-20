@@ -486,18 +486,19 @@
 
 .blackhole-corona {
   position: absolute;
-  inset: -26%;
+  inset: -28%;
   border-radius: 50%;
   background: radial-gradient(
     circle at 42% 50%,
     rgba(255, 255, 255, 0.14) 0%,
-    rgba(215, 226, 250, 0.08) 38%,
-    rgba(255, 255, 255, 0.02) 60%,
-    transparent 74%
+    rgba(215, 226, 250, 0.085) 30%,
+    rgba(215, 226, 250, 0.04) 48%,
+    rgba(255, 255, 255, 0.015) 64%,
+    transparent 78%
   );
-  filter: blur(18px);
   animation: coronaPulse 9s ease-in-out infinite;
   z-index: 0;
+  will-change: transform, opacity;
 }
 
 .eclipse-orbit-outer {
@@ -523,14 +524,16 @@
   inset: 0;
   border-radius: 50%;
   background: transparent;
+  box-shadow: -18px -4px 64px rgba(255, 255, 255, 0.2), 0 0 120px rgba(220, 230, 255, 0.09);
   z-index: 2;
+  will-change: opacity;
 }
 
 .blackhole-canvas {
   position: absolute;
-  inset: -40%;
-  width: 180%;
-  height: 180%;
+  inset: -65%;
+  width: 230%;
+  height: 230%;
   pointer-events: none;
   z-index: 3;
 }

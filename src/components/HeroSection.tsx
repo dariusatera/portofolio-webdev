@@ -1,6 +1,6 @@
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import type { Language, PortfolioCopy } from '../types/portfolio';
-import { computeEclipseMotion, type EclipseMotion } from '../utils/portfolioLogic';
+import { computeEclipseMotion } from '../utils/portfolioLogic';
 import { BlackHoleVisual } from './BlackHoleVisual';
 import { HeroVectorAccents } from './GeometricField';
 
@@ -10,32 +10,71 @@ interface HeroSectionProps {
   onChangeLang: (nextLang: Language) => void;
 }
 
-const INITIAL_ECLIPSE: EclipseMotion = {
-  progress: 0,
-  scale: 1,
-  offsetY: 0,
-  rimOpacity: 0.72,
-};
-
 export function HeroSection({ lang, copy, onChangeLang }: HeroSectionProps) {
-  const [eclipse, setEclipse] = useState<EclipseMotion>(INITIAL_ECLIPSE);
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const heroRef = useRef<HTMLElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const coronaRef = useRef<HTMLDivElement | null>(null);
+  const discRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollProgressRef = useRef(0);
+  const pointerRef = useRef({ x: 0, y: 0 });
+  const offsetYRef = useRef(0);
+  const scaleRef = useRef(1);
+  const finePointerRef = useRef(false);
 
   useEffect(() => {
+    finePointerRef.current = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
       return;
     }
 
-    let frame = 0;
-    const updateOnScroll = () => {
-      frame = 0;
-      setEclipse(computeEclipseMotion(window.scrollY, window.innerHeight));
+    let rafId = 0;
+
+    const applyStageTransform = () => {
+      rafId = 0;
+      const stage = stageRef.current;
+      if (!stage) {
+        return;
+      }
+      const px = pointerRef.current.x;
+      const py = pointerRef.current.y;
+      stage.style.transform = `translate3d(${(px * -8).toFixed(2)}px, ${(
+        offsetYRef.current +
+        py * -6
+      ).toFixed(2)}px, 0) scale(${scaleRef.current})`;
     };
 
+    const scheduleTransform = () => {
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(applyStageTransform);
+      }
+    };
+
+    const updateOnScroll = () => {
+      const next = computeEclipseMotion(window.scrollY, window.innerHeight);
+      scrollProgressRef.current = next.progress;
+      offsetYRef.current = next.offsetY;
+      scaleRef.current = next.scale;
+
+      if (coronaRef.current) {
+        coronaRef.current.style.opacity = Math.min(1, next.rimOpacity + 0.12).toFixed(3);
+      }
+      if (discRef.current) {
+        // Modulate opacity of the static box-shadow layer (compositor-only, no repaint)
+        discRef.current.style.opacity = (next.rimOpacity / 0.72).toFixed(3);
+      }
+
+      scheduleTransform();
+    };
+
+    let scrollRaf = 0;
     const handleScroll = () => {
-      if (frame === 0) {
-        frame = window.requestAnimationFrame(updateOnScroll);
+      if (scrollRaf === 0) {
+        scrollRaf = window.requestAnimationFrame(() => {
+          scrollRaf = 0;
+          updateOnScroll();
+        });
       }
     };
 
@@ -44,30 +83,55 @@ export function HeroSection({ lang, copy, onChangeLang }: HeroSectionProps) {
     window.addEventListener('resize', handleScroll, { passive: true });
 
     return () => {
-      if (frame !== 0) {
-        window.cancelAnimationFrame(frame);
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
+      if (scrollRaf !== 0) {
+        window.cancelAnimationFrame(scrollRaf);
       }
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleScroll);
     };
   }, []);
 
+  const syncPointerTransform = () => {
+    const stage = stageRef.current;
+    if (!stage) {
+      return;
+    }
+    const px = pointerRef.current.x;
+    const py = pointerRef.current.y;
+    stage.style.transform = `translate3d(${(px * -8).toFixed(2)}px, ${(
+      offsetYRef.current +
+      py * -6
+    ).toFixed(2)}px, 0) scale(${scaleRef.current})`;
+  };
+
   const handleHeroMouseMove = (event: MouseEvent<HTMLElement>) => {
+    if (!finePointerRef.current) {
+      return;
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) {
       return;
     }
-    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
-    setPointer({ x: nx, y: ny });
+    pointerRef.current.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerRef.current.y = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+    syncPointerTransform();
   };
 
   const handleHeroMouseLeave = () => {
-    setPointer({ x: 0, y: 0 });
+    if (!finePointerRef.current) {
+      return;
+    }
+    pointerRef.current.x = 0;
+    pointerRef.current.y = 0;
+    syncPointerTransform();
   };
 
   return (
     <section
+      ref={heroRef}
       className="hero-asymmetric"
       onMouseMove={handleHeroMouseMove}
       onMouseLeave={handleHeroMouseLeave}
@@ -84,31 +148,18 @@ export function HeroSection({ lang, copy, onChangeLang }: HeroSectionProps) {
 
       {/* Motif 1: Scroll- & Pointer-Reactive Relativistic Black Hole */}
       <div
+        ref={stageRef}
         className="hero-eclipse-stage"
         aria-hidden="true"
-        style={{
-          transform: `translate3d(${(pointer.x * -8).toFixed(2)}px, ${(
-            eclipse.offsetY +
-            pointer.y * -6
-          ).toFixed(2)}px, 0) scale(${eclipse.scale})`,
-        }}
       >
-        <div
-          className="blackhole-corona"
-          style={{ opacity: Math.min(1, eclipse.rimOpacity + 0.12) }}
-        />
+        <div ref={coronaRef} className="blackhole-corona" />
         <div className="eclipse-orbit-outer" />
         <div className="eclipse-orbit-inner" />
-        <div
-          className="eclipse-disc"
-          style={{
-            boxShadow: `-18px -4px 64px rgba(255, 255, 255, ${(eclipse.rimOpacity * 0.28).toFixed(3)}), 0 0 120px rgba(220, 230, 255, 0.09)`,
-          }}
-        />
+        <div ref={discRef} className="eclipse-disc" />
         <BlackHoleVisual
-          pointerX={pointer.x}
-          pointerY={pointer.y}
-          scrollProgress={eclipse.progress}
+          pointerRef={pointerRef}
+          scrollProgressRef={scrollProgressRef}
+          observeTargetRef={heroRef}
         />
       </div>
 
