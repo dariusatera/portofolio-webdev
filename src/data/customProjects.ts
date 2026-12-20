@@ -152,5 +152,56 @@ export const CUSTOM_PROJECTS: WebProject[] = [
       "/assets/projects/cutboard-3d-shot-1.webp"
     ],
     "isCustom": true
+  },
+  {
+    "id": "kasir-umkm-pos",
+    "indexLabel": "04",
+    "title": "KasirUMKM POS — Kopi & Roti Tepi",
+    "category": "fullstack",
+    "categoryLabel": "Full-Stack",
+    "year": "2026",
+    "role": "Full-Stack Web Developer",
+    "summary": "Aplikasi kasir (POS) full-stack untuk cafe Kopi & Roti Tepi: pencatatan produk, transaksi Tunai & QRIS Midtrans, manajemen stok dengan log audit, dan dashboard penjualan untuk owner/admin.",
+    "problem": "Pencatatan manual di cafe rawan salah catat dan stok tidak terpantau.\nKasir hanya boleh melihat transaksinya sendiri, sedangkan admin butuh kontrol penuh — perlu RBAC.\nPembayaran QRIS harus terverifikasi sebelum struk dicetak, dengan fallback bila webhook tidak masuk.",
+    "solution": "Frontend React 19 + Vite + Tailwind 4: mode mock/demo tanpa backend di Vercel, mode API asli lewat VITE_API_BASE_URL.\nBackend Express + TypeScript strict + Zod + Prisma + PostgreSQL; auth JWT dengan peran ADMIN/KASIR.\nQRIS Midtrans Core API dengan verifikasi webhook SHA-512 + fallback check-status manual.\nSetiap mutasi stok tercatat di stock_logs dan produk memakai soft-delete.\nStruk thermal 58/80mm bisa dicetak langsung atau dikirim via WhatsApp; riwayat transaksi bisa diexport CSV.",
+    "stack": [
+      "React 19",
+      "TypeScript",
+      "Vite",
+      "Tailwind CSS 4",
+      "Express",
+      "Prisma",
+      "PostgreSQL",
+      "Midtrans QRIS",
+      "JWT RBAC",
+      "Docker"
+    ],
+    "layers": [
+      {
+        "layer": "01 · Interface",
+        "tech": "React 19 · Vite · Tailwind CSS 4",
+        "detail": "POS kasir, manajemen produk, riwayat pesanan, dan dashboard penjualan."
+      },
+      {
+        "layer": "02 · Core Flow",
+        "tech": "Express · Prisma · JWT RBAC",
+        "detail": "API REST dengan validasi Zod, peran ADMIN/KASIR, log audit stok, dan hitung kembalian di backend."
+      },
+      {
+        "layer": "03 · Delivery",
+        "tech": "PostgreSQL · Midtrans QRIS",
+        "detail": "QRIS Midtrans Core API (webhook SHA-512 + check-status), frontend di Vercel, database PostgreSQL."
+      }
+    ],
+    "repoLabel": "Tautan Proyek",
+    "repoUrl": "https://github.com/dariusatera/kasir-umkm-pos",
+    "liveUrl": "https://frontend-kappa-bice-84.vercel.app/",
+    "imageUrl": "/assets/projects/kasir-umkm-pos.webp",
+    "galleryUrls": [
+      "/assets/projects/kasir-umkm-pos-shot-1.webp",
+      "/assets/projects/kasir-umkm-pos-shot-2.webp",
+      "/assets/projects/kasir-umkm-pos-shot-3.webp"
+    ],
+    "isCustom": true
   }
 ];
