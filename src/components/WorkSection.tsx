@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type {
   InspectMode,
+  Language,
   PortfolioCopy,
   ProjectCategory,
   WebProject,
@@ -27,11 +28,12 @@ import { ProjectVisual } from './ProjectVisual';
 interface WorkSectionProps {
   copy: PortfolioCopy['work'];
   customProjects: WebProject[];
+  lang: Language;
 }
 
 const FILTER_CATEGORIES: ProjectCategory[] = ['all', 'fullstack', 'frontend', 'systems'];
 
-export function WorkSection({ copy, customProjects }: WorkSectionProps) {
+export function WorkSection({ copy, customProjects, lang }: WorkSectionProps) {
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('all');
   const [cardModes, setCardModes] = useState<Record<string, InspectMode>>({});
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
@@ -47,10 +49,24 @@ export function WorkSection({ copy, customProjects }: WorkSectionProps) {
     moved: false,
   });
 
-  const allProjects = useMemo(
-    () => mergeProjectsWithCustom(copy.projects, customProjects, copy.filterLabels),
-    [copy.projects, customProjects, copy.filterLabels]
-  );
+  const allProjects = useMemo(() => {
+    const merged = mergeProjectsWithCustom(copy.projects, customProjects, copy.filterLabels);
+    if (lang !== 'en') {
+      return merged;
+    }
+    // Localization mapping: English variants win when present, original text is the fallback.
+    return merged.map((project) => ({
+      ...project,
+      summary: project.summaryEn ?? project.summary,
+      problem: project.problemEn ?? project.problem,
+      solution: project.solutionEn ?? project.solution,
+      repoLabel: project.repoLabelEn ?? project.repoLabel,
+      layers: project.layers.map((layer) => ({
+        ...layer,
+        detail: layer.detailEn ?? layer.detail,
+      })),
+    }));
+  }, [copy.projects, customProjects, copy.filterLabels, lang]);
 
   const visibleProjects = filterProjects(allProjects, activeCategory);
   const showOngoingCard = activeCategory === 'all';
@@ -423,7 +439,9 @@ export function WorkSection({ copy, customProjects }: WorkSectionProps) {
 
                   <h3 className="project-card-title">Ongoing</h3>
                   <p className="project-card-summary">
-                    Proyek web berikutnya sedang dalam tahap perancangan dan pengembangan.
+                    {lang === 'en'
+                      ? 'The next web project is currently in the design and development phase.'
+                      : 'Proyek web berikutnya sedang dalam tahap perancangan dan pengembangan.'}
                   </p>
 
                   <div className="project-card-stack mono">

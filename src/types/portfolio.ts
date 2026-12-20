@@ -8,6 +8,7 @@ export interface ArchitectureLayer {
   layer: string;
   tech: string;
   detail: string;
+  detailEn?: string;
 }
 
 export interface WebProject {
@@ -19,11 +20,15 @@ export interface WebProject {
   year: string;
   role: string;
   summary: string;
+  summaryEn?: string;
   problem: string;
+  problemEn?: string;
   solution: string;
+  solutionEn?: string;
   stack: string[];
   layers: ArchitectureLayer[];
   repoLabel: string;
+  repoLabelEn?: string;
   repoUrl?: string;
   liveUrl?: string;
   imageUrl?: string;

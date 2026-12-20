@@ -120,7 +120,7 @@ export default function App() {
 
           <main id="top">
             <HeroSection lang={lang} copy={copy.hero} onChangeLang={setLang} />
-            <WorkSection copy={copy.work} customProjects={customProjects} />
+            <WorkSection copy={copy.work} customProjects={customProjects} lang={lang} />
             <StackPaperSection copy={copy.stack} />
             <AboutSection copy={copy.about} />
             <ContactFooter
