@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutSection } from './components/AboutSection';
+import { CertificatesSection } from './components/CertificatesSection';
 import { ContactFooter } from './components/ContactFooter';
 import { CustomCursor } from './components/CustomCursor';
 import { HeroSection } from './components/HeroSection';
@@ -123,6 +124,7 @@ export default function App() {
             <WorkSection copy={copy.work} customProjects={customProjects} lang={lang} />
             <StackPaperSection copy={copy.stack} />
             <AboutSection copy={copy.about} />
+            <CertificatesSection lang={lang} copy={copy.certificates} />
             <ContactFooter
               lang={lang}
               copy={copy.contact}

@@ -1,4 +1,4 @@
-import type { Language, PortfolioCopy } from '../types/portfolio';
+import type { CertificateItem, Language, PortfolioCopy } from '../types/portfolio';
 
 export const OWNER_EMAIL = '24051204025@mhs.unesa.ac.id';
 
@@ -46,11 +46,49 @@ export const SOCIAL_LINKS = [
   },
 ] as const;
 
+export const CERTIFICATES: CertificateItem[] = [
+  {
+    id: 'red-hat-linux-fundamentals',
+    title: 'Red Hat Training: Getting Started with Linux Fundamentals',
+    issuer: 'Red Hat Academy',
+    dateLabel: '27 Maret 2026 · 16 jam kredit',
+    dateLabelEn: 'March 27, 2026 · 16 credit hours',
+    description: 'Certificate of Attendance — pelatihan dasar Linux (RH104 - RHA Ver. 9.1) dari Red Hat Academy.',
+    descriptionEn: 'Certificate of Attendance — foundational Linux training (RH104 - RHA Ver. 9.1) from Red Hat Academy.',
+    imageUrl: '/assets/certificates/red-hat-linux-fundamentals.webp',
+    alt: 'Sertifikat Red Hat Training: Getting Started with Linux Fundamentals (RH104 - RHA Ver. 9.1) atas nama Firmas Ferdiansya',
+  },
+  {
+    id: 'aws-cloud-practitioner-essentials',
+    title: 'AWS Cloud Practitioner Essentials',
+    issuer: 'AWS Training & Certification',
+    dateLabel: 'Selesai 18 Juli 2026',
+    dateLabelEn: 'Completed July 18, 2026',
+    description: 'Sertifikat penyelesaian pelatihan dasar cloud AWS.',
+    descriptionEn: 'Completion certificate for AWS cloud practitioner essentials training.',
+    imageUrl: '/assets/certificates/aws-cloud-practitioner-essentials.webp',
+    alt: 'Sertifikat AWS Cloud Practitioner Essentials dari AWS Training & Certification',
+  },
+  {
+    id: 'google-gemini-certified-student',
+    title: 'Siswa Tersertifikasi Gemini — Universitas',
+    titleEn: 'Google Gemini Certified Student — University',
+    issuer: 'Google for Education',
+    dateLabel: 'Terbit 05/10/2026 · Berlaku sampai 05/10/2029',
+    dateLabelEn: 'Issued 05/10/2026 · Valid until 05/10/2029',
+    description: 'Kompetensi dasar penggunaan AI Google di lingkungan pendidikan.',
+    descriptionEn: 'Foundational competency in using Google AI in education settings.',
+    imageUrl: '/assets/certificates/google-gemini-certified-student.webp',
+    alt: 'Sertifikat Google Gemini Certified Student — Universitas dari Google for Education',
+  },
+];
+
 export const PORTFOLIO_COPY: Record<Language, PortfolioCopy> = {
   id: {
     nav: {
       work: 'Proyek',
       stack: 'Stack',
+      certificates: 'Sertifikat',
       about: 'Tentang',
       contact: 'Kontak',
       emailCta: 'Kirim Email',
@@ -270,6 +308,16 @@ export const PORTFOLIO_COPY: Record<Language, PortfolioCopy> = {
         },
       ],
     },
+    certificates: {
+      eyebrow: '06 / CERTIFICATE LOG',
+      title: 'Sertifikat & Pelatihan',
+      subtitle:
+        'Kredensial resmi yang saya raih — dari fondasi Linux, dasar cloud AWS, hingga kompetensi AI Google di lingkungan pendidikan.',
+      openLabel: 'Perbesar Sertifikat',
+      closeLabel: 'Tutup',
+      prevLabel: 'Sertifikat sebelumnya',
+      nextLabel: 'Sertifikat berikutnya',
+    },
     about: {
       title: 'Tentang Saya',
       paragraphs: [
@@ -306,6 +354,7 @@ export const PORTFOLIO_COPY: Record<Language, PortfolioCopy> = {
     nav: {
       work: 'Projects',
       stack: 'Stack',
+      certificates: 'Certificates',
       about: 'About',
       contact: 'Contact',
       emailCta: 'Send Email',
@@ -524,6 +573,16 @@ export const PORTFOLIO_COPY: Record<Language, PortfolioCopy> = {
           ],
         },
       ],
+    },
+    certificates: {
+      eyebrow: '06 / CERTIFICATE LOG',
+      title: 'Certificates & Training',
+      subtitle:
+        'Official credentials I have earned — from Linux fundamentals and AWS cloud essentials to Google AI competency in education.',
+      openLabel: 'Enlarge Certificate',
+      closeLabel: 'Close',
+      prevLabel: 'Previous certificate',
+      nextLabel: 'Next certificate',
     },
     about: {
       title: 'About Me',

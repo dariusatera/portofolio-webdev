@@ -33,6 +33,7 @@ export function Navbar({
     { href: '#work', label: copy.work },
     { href: '#stack', label: copy.stack },
     { href: '#about', label: copy.about },
+    { href: '#certificates', label: copy.certificates },
     { href: '#contact', label: copy.contact },
   ];
 

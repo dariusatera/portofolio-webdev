@@ -65,10 +65,25 @@ export interface StackGroup {
   items: StackItem[];
 }
 
+export interface CertificateItem {
+  id: string;
+  title: string;
+  titleEn?: string;
+  issuer: string;
+  issuerEn?: string;
+  dateLabel: string;
+  dateLabelEn?: string;
+  description?: string;
+  descriptionEn?: string;
+  imageUrl: string;
+  alt: string;
+}
+
 export interface PortfolioCopy {
   nav: {
     work: string;
     stack: string;
+    certificates: string;
     about: string;
     contact: string;
     emailCta: string;
@@ -186,6 +201,15 @@ export interface PortfolioCopy {
     title: string;
     sub: string;
     groups: StackGroup[];
+  };
+  certificates: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    openLabel: string;
+    closeLabel: string;
+    prevLabel: string;
+    nextLabel: string;
   };
   about: {
     title: string;
