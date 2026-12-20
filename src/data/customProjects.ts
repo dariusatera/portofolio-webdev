@@ -8,7 +8,7 @@ export const CUSTOM_PROJECTS: WebProject[] = [
     "category": "fullstack",
     "categoryLabel": "Full-Stack",
     "year": "2025",
-    "role": "Full-Stack Web & Desain UI",
+    "role": "Full-Stack Web & UI Design",
     "summary": "Sebuah website streaming anime",
     "summaryEn": "An anime streaming website",
     "problem": "Katalog anime yang sulit dinavigasi membuat pengunjung cepat kehilangan arah: judul susah ditemukan, penyaringan genre tidak tersedia, dan halaman detail yang membingungkan menyulitkan pemilihan tontonan. Tampilan yang tidak responsif juga membuat pengalaman di layar ponsel kurang nyaman.",
