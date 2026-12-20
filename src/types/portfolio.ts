@@ -205,6 +205,7 @@ export interface PortfolioCopy {
     pingCta: string;
     pingToast: string;
     emailCta: string;
+    whatsappCta: string;
     copyCta: string;
     copiedFeedback: string;
     backTop: string;

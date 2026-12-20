@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ArrowUpRight, Check, Copy, Github, Instagram, Linkedin, Mail } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, Github, Instagram, Mail, MessageCircle } from 'lucide-react';
 import type { Language, PortfolioCopy } from '../types/portfolio';
-import { OWNER_EMAIL, SOCIAL_LINKS } from '../data/portfolioData';
+import { OWNER_EMAIL, SOCIAL_LINKS, whatsappLink, whatsappPrefill } from '../data/portfolioData';
 import { GhostCatHud } from './GhostCatHud';
 
 interface ContactFooterProps {
@@ -150,11 +150,11 @@ export function ContactFooter({ lang, copy, onChangeLang, onNotify }: ContactFoo
                         ? Github
                         : item.id === 'instagram'
                           ? Instagram
-                          : Linkedin;
+                          : MessageCircle;
                     return (
                       <a
                         key={item.id}
-                        href={item.href}
+                        href={item.id === 'whatsapp' ? whatsappLink(whatsappPrefill(lang)) : item.href}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="social-pill-link mono"

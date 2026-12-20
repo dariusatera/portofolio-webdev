@@ -2,6 +2,23 @@ import type { Language, PortfolioCopy } from '../types/portfolio';
 
 export const OWNER_EMAIL = '24051204025@mhs.unesa.ac.id';
 
+export const OWNER_WHATSAPP_NUMBER = '6283866595958';
+
+export const OWNER_WHATSAPP_DISPLAY = '+62 838-6659-5958';
+
+const WHATSAPP_PREFILL: Record<Language, string> = {
+  id: 'Halo Firmas, saya melihat portofolio Anda dan ingin berdiskusi tentang proyek web.',
+  en: 'Hi Firmas, I saw your portfolio and would like to discuss a web project.',
+};
+
+export function whatsappLink(text: string): string {
+  return `https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+}
+
+export function whatsappPrefill(lang: Language): string {
+  return WHATSAPP_PREFILL[lang];
+}
+
 export const SOCIAL_LINKS = [
   {
     id: 'github',
@@ -20,12 +37,12 @@ export const SOCIAL_LINKS = [
     noteEn: 'Open Instagram profile',
   },
   {
-    id: 'linkedin',
-    label: 'LinkedIn',
-    handle: 'linkedin.com/in/firmas-ferdiansya',
-    href: 'https://linkedin.com/in/username-anda',
-    noteId: 'Tautkan URL LinkedIn asli Anda',
-    noteEn: 'Replace with your live LinkedIn URL',
+    id: 'whatsapp',
+    label: 'WhatsApp',
+    handle: OWNER_WHATSAPP_DISPLAY,
+    href: `https://wa.me/${OWNER_WHATSAPP_NUMBER}`,
+    noteId: 'Chat WhatsApp ke +62 838-6659-5958',
+    noteEn: 'Chat on WhatsApp at +62 838-6659-5958',
   },
 ] as const;
 
@@ -279,6 +296,7 @@ export const PORTFOLIO_COPY: Record<Language, PortfolioCopy> = {
       pingCta: '[ INSERT COIN // PING ]',
       pingToast: 'Ping terkirim — siap kolaborasi via email!',
       emailCta: 'Kirim Email Langsung',
+      whatsappCta: 'Chat WhatsApp',
       copyCta: 'Salin Email',
       copiedFeedback: 'Email tersalin',
       backTop: 'Kembali ke atas',
@@ -533,6 +551,7 @@ export const PORTFOLIO_COPY: Record<Language, PortfolioCopy> = {
       pingCta: '[ INSERT COIN // PING ]',
       pingToast: 'Ping sent — ready to connect via email!',
       emailCta: 'Email Directly',
+      whatsappCta: 'Chat on WhatsApp',
       copyCta: 'Copy Email',
       copiedFeedback: 'Email copied',
       backTop: 'Back to top',
